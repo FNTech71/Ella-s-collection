@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EFN Admin — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08080C;--surface:#0F0F15;--surface2:#16161F;--surface3:#1C1C28;
+  --glass:rgba(255,255,255,0.04);--gb:rgba(255,255,255,0.08);
+  --mag:#F0157A;--mag-dim:rgba(240,21,122,0.12);--mag-glow:rgba(240,21,122,0.3);
+  --yellow:#FFE566;--green:#00E5A0;--red:#FF4D4D;
+  --muted:#5A5A72;--muted2:#3A3A52;--white:#FAFAFA;--text:#E8E8F0;
+  --fd:'Syne',sans-serif;--fb:'DM Sans',sans-serif;--fm:'Space Mono',monospace;
+  --r:10px;--rm:16px;--rl:24px;
+}
+html{-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh}
+*{box-sizing:border-box}
+img{display:block;max-width:100%}
+button,input,select,textarea{font-family:inherit}
+.hidden{display:none!important}
+
+/* ── NOISE ── */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.3;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E")}
+
+/* ── AUTH SCREEN ── */
+#auth-screen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:20px;position:relative;z-index:1;
+  background:radial-gradient(ellipse at 60% 20%,rgba(240,21,122,0.12) 0%,transparent 60%)
+}
+.auth-box{
+  background:var(--surface);border:1px solid var(--gb);
+  border-radius:var(--rl);padding:48px 40px;width:100%;max-width:420px;
+  box-shadow:0 40px 80px rgba(0,0,0,.5)
+}
+.auth-logo{
+  display:flex;align-items:center;gap:8px;
+  font-family:var(--fd);font-weight:800;font-size:22px;color:var(--white);
+  margin-bottom:32px
+}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--mag);box-shadow:0 0 14px var(--mag)}
+.auth-title{font-family:var(--fd);font-weight:800;font-size:28px;color:var(--white);margin-bottom:4px}
+.auth-sub{font-size:13px;color:var(--muted);margin-bottom:32px}
+.auth-err{
+  display:none;font-size:13px;color:var(--mag);
+  background:var(--mag-dim);border:1px solid var(--mag-glow);
+  padding:12px 14px;border-radius:var(--r);margin-bottom:18px;line-height:1.5
+}
+.field{margin-bottom:16px}
+.field label{
+  display:block;font-size:10px;font-family:var(--fm);letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:8px
+}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--surface2);border:1px solid var(--gb);
+  border-radius:var(--r);padding:13px 14px;font-size:14px;
+  color:var(--white);outline:none;transition:border-color .2s
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--mag-glow)}
+.field textarea{resize:vertical;min-height:80px}
+.field select option{background:var(--surface2)}
+.btn-mag{
+  background:var(--mag);color:#fff;border:none;padding:14px 28px;
+  border-radius:30px;font-size:14px;font-weight:600;cursor:pointer;
+  transition:all .2s;box-shadow:0 0 0 0 var(--mag-glow);width:100%;margin-top:4px
+}
+.btn-mag:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 6px 24px var(--mag-glow)}
+.btn-mag:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-ghost{
+  background:transparent;color:var(--text);border:1px solid var(--gb);
+  padding:12px 24px;border-radius:30px;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .2s;width:100%;margin-top:8px
+}
+.btn-ghost:hover{border-color:rgba(255,255,255,.2);background:var(--glass)}
+.auth-store-link{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  margin-top:20px;font-size:12px;color:var(--muted);text-decoration:none;
+  transition:color .2s
+}
+.auth-store-link:hover{color:var(--text)}
+
+/* ── ADMIN LAYOUT ── */
+#admin-screen{display:none;min-height:100vh;position:relative;z-index:1}
+.admin-layout{display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:232px;background:var(--surface);border-right:1px solid var(--gb);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;height:100vh;z-index:200;
+  transition:transform .3s cubic-bezier(.23,1,.32,1)
+}
+.sidebar-brand{
+  padding:24px 22px 20px;border-bottom:1px solid var(--gb);
+  display:flex;align-items:center;gap:8px
+}
+.sidebar-brand-text{font-family:var(--fd);font-weight:800;font-size:18px;color:var(--white)}
+.sidebar-brand-text span{color:var(--mag)}
+.sidebar-brand small{display:block;font-size:9px;font-family:var(--fm);color:var(--muted);margin-top:2px;letter-spacing:1px;text-transform:uppercase}
+.sidebar-user{
+  padding:14px 22px;border-bottom:1px solid var(--gb);
+  display:flex;align-items:center;gap:10px
+}
+.user-avatar{
+  width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,var(--mag),var(--yellow));
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:#fff;font-family:var(--fd);flex-shrink:0
+}
+.user-info{min-width:0}
+.user-email{font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:10px;color:var(--mag);font-family:var(--fm);margin-top:1px}
+.sidebar-nav{flex:1;padding:10px 0;overflow-y:auto}
+.nav-section-label{
+  font-size:9px;font-family:var(--fm);letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted2);padding:12px 22px 6px;margin-top:4px
+}
+.snav{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 22px;font-size:13px;color:var(--muted);
+  cursor:pointer;transition:all .2s;border-left:2px solid transparent;
+  font-weight:500;position:relative
+}
+.snav:hover{color:var(--white);background:var(--glass)}
+.snav.active{color:var(--white);background:rgba(240,21,122,0.07);border-left-color:var(--mag)}
+.snav-icon{font-size:16px;width:22px;text-align:center;flex-shrink:0}
+.snav-badge{
+  margin-left:auto;background:var(--mag);color:#fff;
+  font-size:9px;font-family:var(--fm);font-weight:700;
+  padding:2px 7px;border-radius:10px;min-width:20px;text-align:center
+}
+.sidebar-foot{padding:16px 22px;border-top:1px solid var(--gb)}
+.signout-btn{
+  display:flex;align-items:center;gap:8px;font-size:13px;
+  color:var(--muted);cursor:pointer;background:none;border:none;
+  width:100%;padding:8px 0;transition:color .2s
+}
+.signout-btn:hover{color:var(--red)}
+.view-store-btn{
+  display:flex;align-items:center;gap:8px;font-size:12px;
+  color:var(--muted);text-decoration:none;padding:8px 0;transition:color .2s
+}
+.view-store-btn:hover{color:var(--white)}
+
+/* ── MAIN ── */
+.admin-main{margin-left:232px;flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{
+  padding:16px 32px;border-bottom:1px solid var(--gb);
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(8,8,12,.85);backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:100
+}
+.topbar-title{font-family:var(--fd);font-weight:700;font-size:18px;color:var(--white)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.online-chip{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;font-family:var(--fm);color:var(--muted)
+}
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.content{padding:28px 32px;flex:1}
+
+/* ── PANELS ── */
+.panel{display:none}
+.panel.active{display:block}
+
+/* ── KPI GRID ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi-card{
+  background:var(--surface);border:1px solid var(--gb);
+  border-radius:var(--rm);padding:20px;transition:border-color .2s
+}
+.kpi-card:hover{border-color:rgba(255,255,255,.12)}
+.kpi-label{font-size:10px;font-family:var(--fm);letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.kpi-val{font-family:var(--fd);font-weight:800;font-size:28px;color:var(--white);line-height:1}
+.kpi-val.m{color:var(--mag)}
+.kpi-val.y{color:var(--yellow)}
+.kpi-val.g{color:var(--green)}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:6px}
+
+/* ── CHART CARDS ── */
+.two-col{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:24px}
+.chart-card{background:var(--surface);border:1px solid var(--gb);border-radius:var(--rm);padding:22px}
+.cc-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+.cc-title span{font-size:11px;font-family:var(--fm);color:var(--muted)}
+.bar-row{display:flex;align-items:flex-end;gap:8px;height:120px}
+.bar-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}
+.bar{width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--mag),rgba(240,21,122,.25));min-height:3px;transition:height .6s cubic-bezier(.23,1,.32,1)}
+.bar-lbl{font-size:9px;font-family:var(--fm);color:var(--muted)}
+.top-list{display:flex;flex-direction:column;gap:14px}
+.top-item{display:flex;align-items:center;gap:10px}
+.top-rank{font-size:11px;font-family:var(--fm);color:var(--muted);width:16px;flex-shrink:0}
+.top-emo{font-size:22px;flex-shrink:0}
+.top-info{flex:1;min-width:0}
+.top-name{font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-sold{font-size:10px;font-family:var(--fm);color:var(--muted)}
+.top-bar-bg{width:56px;background:var(--surface2);border-radius:3px;height:5px;flex-shrink:0}
+.top-bar-fill{height:100%;background:var(--yellow);border-radius:3px;transition:width .5s}
+.empty-msg{font-size:13px;color:var(--muted);text-align:center;padding:24px 0}
+
+/* ── ORDERS ── */
+.order-list{display:flex;flex-direction:column;gap:8px}
+.order-row{
+  background:var(--surface);border:1px solid var(--gb);border-radius:var(--rm);
+  padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  transition:border-color .2s
+}
+.order-row:hover{border-color:rgba(255,255,255,.12)}
+.o-id{font-family:var(--fm);font-size:11px;color:var(--muted);min-width:50px;flex-shrink:0}
+.o-items{flex:1;font-size:12px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.o-total{font-family:var(--fm);font-size:14px;font-weight:700;color:var(--yellow);flex-shrink:0}
+.o-time{font-size:10px;font-family:var(--fm);color:var(--muted);flex-shrink:0}
+.status-chip{font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:20px;font-weight:700;flex-shrink:0}
+.chip-new{background:rgba(240,21,122,.15);color:var(--mag);border:1px solid var(--mag-glow)}
+.chip-done{background:rgba(0,229,160,.15);color:var(--green);border:1px solid rgba(0,229,160,.3)}
+.done-btn{font-size:11px;padding:5px 12px;border-radius:8px;border:none;background:rgba(0,229,160,.1);color:var(--green);cursor:pointer;font-family:inherit;transition:opacity .2s;flex-shrink:0}
+.done-btn:hover{opacity:.7}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.search-box{
+  background:var(--surface2);border:1px solid var(--gb);border-radius:var(--r);
+  padding:10px 16px;font-size:13px;color:var(--white);outline:none;
+  width:240px;transition:border-color .2s
+}
+.search-box:focus{border-color:var(--mag-glow)}
+.search-box::placeholder{color:var(--muted)}
+.btn-sm{padding:10px 20px;font-size:13px;border-radius:24px;border:none;cursor:pointer;font-weight:600;transition:all .2s}
+
+/* ── ADMIN PRODUCT GRID ── */
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px}
+.apc{background:var(--surface);border:1px solid var(--gb);border-radius:var(--rm);overflow:hidden;transition:border-color .2s}
+.apc:hover{border-color:rgba(255,255,255,.12)}
+.apc-thumb{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;overflow:hidden}
+.apc-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.apc-body{padding:12px 14px}
+.apc-cat{font-size:10px;font-family:var(--fm);color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+.apc-name{font-size:13px;font-weight:500;color:var(--white);margin-bottom:4px;line-height:1.3}
+.apc-price{font-size:13px;font-weight:700;color:var(--yellow);font-family:var(--fm);margin-bottom:12px}
+.apc-acts{display:flex;gap:6px}
+.apc-acts button{flex:1;padding:7px;font-size:11px;border-radius:8px;border:none;cursor:pointer;font-weight:600;transition:opacity .2s}
+.apc-acts button:hover{opacity:.75}
+.edit-btn{background:rgba(240,21,122,.15);color:var(--mag)}
+.del-btn{background:rgba(255,77,77,.12);color:var(--red)}
+.badge-chip{position:absolute;top:8px;left:8px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:10px}
+.badge-new{background:var(--yellow);color:#000}
+.badge-hot{background:var(--mag);color:#fff}
+.badge-sale{background:var(--green);color:#000}
+
+/* ── ANALYTICS ── */
+.an-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.an-card{background:var(--surface);border:1px solid var(--gb);border-radius:var(--rm);padding:22px}
+.an-card-title{font-size:10px;font-family:var(--fm);letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+.cat-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cat-name{font-size:12px;color:var(--text);min-width:80px}
+.cat-bar-bg{flex:1;background:var(--surface2);border-radius:3px;height:6px;overflow:hidden}
+.cat-fill{height:100%;border-radius:3px;background:var(--mag);transition:width .6s cubic-bezier(.23,1,.32,1)}
+.cat-fill.y{background:var(--yellow)}
+.cat-count{font-size:11px;font-family:var(--fm);color:var(--muted);min-width:24px;text-align:right}
+
+/* ── PAGE EDITOR ── */
+.pe-card{background:var(--surface);border:1px solid var(--gb);border-radius:var(--rm);padding:24px;margin-bottom:14px}
+.pe-card-title{font-size:12px;font-family:var(--fm);letter-spacing:1px;text-transform:uppercase;color:var(--mag);margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.two-field{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.feat-rows{display:flex;flex-direction:column;gap:8px}
+.feat-row{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface2);border:1px solid var(--gb);border-radius:var(--r);padding:10px 14px
+}
+.feat-row-label{font-size:10px;font-family:var(--fm);color:var(--muted);min-width:44px}
+.feat-row input{background:none;border:none;color:var(--white);font-size:13px;outline:none;flex:1;min-width:0}
+.feat-row .small{width:60px;text-align:center}
+
+/* ── SETTINGS ── */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.settings-card{background:var(--surface);border:1px solid var(--gb);border-radius:var(--rm);padding:24px}
+.settings-card-title{font-size:13px;font-weight:600;color:var(--white);margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.settings-card-title .si{font-size:18px}
+.info-block{
+  background:var(--surface2);border:1px solid var(--gb);border-radius:var(--r);
+  padding:14px;font-size:12px;color:var(--muted);line-height:1.75;margin-top:12px
+}
+.info-block code{
+  background:rgba(255,255,255,.06);color:var(--yellow);
+  padding:2px 7px;border-radius:5px;font-family:var(--fm);font-size:11px
+}
+
+/* ── PRODUCT MODAL ── */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:32px 20px;overflow-y:auto;backdrop-filter:blur(8px)
+}
+.modal-box{
+  background:var(--surface);border:1px solid var(--gb);border-radius:var(--rl);
+  padding:36px;width:100%;max-width:520px;margin:auto
+}
+.modal-title{font-family:var(--fd);font-weight:800;font-size:22px;color:var(--white);margin-bottom:24px}
+.upload-zone{
+  border:1.5px dashed var(--gb);border-radius:var(--rm);padding:28px;
+  text-align:center;cursor:pointer;transition:border-color .2s;
+  position:relative;overflow:hidden;margin-bottom:4px
+}
+.upload-zone:hover{border-color:var(--mag-glow)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-hint{font-size:13px;color:var(--muted)}
+.img-prev{width:100%;height:180px;object-fit:cover;border-radius:var(--r);margin-top:12px;display:none}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-acts{display:flex;gap:10px;margin-top:22px}
+.modal-acts button{flex:1}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:28px;right:28px;z-index:9999;
+  background:var(--surface2);border:1px solid var(--gb);border-radius:var(--rm);
+  padding:14px 20px;display:flex;align-items:center;gap:10px;
+  font-size:13px;color:var(--text);max-width:320px;
+  transform:translateY(80px) scale(.95);opacity:0;
+  transition:all .28s cubic-bezier(.23,1,.32,1);pointer-events:none
+}
+.toast.show{transform:translateY(0) scale(1);opacity:1}
+.toast-dot{width:8px;height:8px;border-radius:50%;background:var(--mag);flex-shrink:0}
+.toast.ok .toast-dot{background:var(--green)}
+
+/* ── MOB SIDEBAR TOGGLE ── */
+.mob-toggle{
+  display:none;position:fixed;bottom:20px;left:20px;z-index:300;
+  background:var(--mag);border:none;border-radius:50%;
+  width:46px;height:46px;color:#fff;font-size:20px;cursor:pointer;
+  box-shadow:0 4px 20px var(--mag-glow);align-items:center;justify-content:center
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .admin-main{margin-left:0}
+  .content{padding:20px 16px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .two-col{grid-template-columns:1fr}
+  .settings-grid{grid-template-columns:1fr}
+  .an-grid{grid-template-columns:1fr}
+  .mob-toggle{display:flex}
+  .two-field{grid-template-columns:1fr}
+  .topbar{padding:14px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════
+     AUTH SCREEN
+════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo"><div class="logo-dot"></div>EFN Admin</div>
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">Sign in to manage your store</div>
+    <div class="auth-err" id="auth-err"></div>
+    <div class="field"><label>Email</label><input type="email" id="auth-email" placeholder="your@email.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <div class="field"><label>Password</label><input type="password" id="auth-pw" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <button class="btn-mag" onclick="doLogin()" id="login-btn">Sign in →</button>
+    <a href="index.html" class="auth-store-link">← View the store</a>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     ADMIN SCREEN
+════════════════════════ -->
+<div id="admin-screen">
+<div class="admin-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-dot"></div>
+      <div><div class="sidebar-brand-text">EFN<span>.</span></div><small>Admin Panel</small></div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="user-avatar">E</div>
+      <div class="user-info">
+        <div class="user-email" id="user-email-display">admin</div>
+        <div class="user-role">Owner</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <div class="snav active" onclick="showPanel('dashboard')"><span class="snav-icon">📊</span>Dashboard</div>
+      <div class="snav" onclick="showPanel('orders')"><span class="snav-icon">📦</span>Orders <span class="snav-badge" id="new-orders-badge" style="display:none">0</span></div>
+      <div class="snav" onclick="showPanel('analytics')"><span class="snav-icon">📈</span>Analytics</div>
+      <div class="nav-section-label">Store</div>
+      <div class="snav" onclick="showPanel('products')"><span class="snav-icon">🛍</span>Products</div>
+      <div class="snav" onclick="showPanel('pageeditor')"><span class="snav-icon">✏️</span>Edit Homepage</div>
+      <div class="snav" onclick="showPanel('settings')"><span class="snav-icon">⚙️</span>Settings</div>
+    </nav>
+    <div class="sidebar-foot">
+      <a href="index.html" class="view-store-btn">🔗 View store</a>
+      <button class="signout-btn" onclick="doLogout()"><span>🚪</span>Sign out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="admin-main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="online-chip"><div class="online-dot"></div>Online</div>
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="panel active" id="panel-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Products</div><div class="kpi-val m" id="kpi-prods">0</div><div class="kpi-sub">in store</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Orders</div><div class="kpi-val y" id="kpi-orders">0</div><div class="kpi-sub">via WhatsApp</div></div>
+          <div class="kpi-card"><div class="kpi-label">Revenue Est.</div><div class="kpi-val g" id="kpi-rev">GH₵ 0</div><div class="kpi-sub">from orders</div></div>
+          <div class="kpi-card"><div class="kpi-label">Categories</div><div class="kpi-val" id="kpi-cats">0</div><div class="kpi-sub">product types</div></div>
+        </div>
+        <div class="two-col">
+          <div class="chart-card">
+            <div class="cc-title">Orders this week <span id="week-label"></span></div>
+            <div class="bar-row" id="week-bars"></div>
+          </div>
+          <div class="chart-card">
+            <div class="cc-title">Top Products</div>
+            <div class="top-list" id="top-list"></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="cc-title">Recent Orders</div>
+          <div class="order-list" id="recent-orders"></div>
+        </div>
+      </div>
+
+      <!-- ── ORDERS ── -->
+      <div class="panel" id="panel-orders">
+        <div class="toolbar">
+          <div style="font-family:var(--fd);font-size:16px;font-weight:700;color:var(--white)">All Orders</div>
+          <button class="btn-sm btn-mag" onclick="loadOrders()">↻ Refresh</button>
+        </div>
+        <div class="order-list" id="all-orders"></div>
+      </div>
+
+      <!-- ── ANALYTICS ── -->
+      <div class="panel" id="panel-analytics">
+        <div class="kpi-grid" style="margin-bottom:20px">
+          <div class="kpi-card"><div class="kpi-label">Products</div><div class="kpi-val m" id="an-prods">0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Orders</div><div class="kpi-val y" id="an-orders">0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Revenue</div><div class="kpi-val g" id="an-rev">GH₵ 0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Avg. Order</div><div class="kpi-val" id="an-avg">GH₵ 0</div></div>
+        </div>
+        <div class="an-grid">
+          <div class="an-card"><div class="an-card-title">Sales by Category</div><div id="an-sales"></div></div>
+          <div class="an-card"><div class="an-card-title">Products by Category</div><div id="an-prods-cat"></div></div>
+        </div>
+      </div>
+
+      <!-- ── PRODUCTS ── -->
+      <div class="panel" id="panel-products">
+        <div class="toolbar">
+          <input class="search-box" type="search" placeholder="Search products…" oninput="filterProds(this.value)"/>
+          <button class="btn-sm btn-mag" onclick="openProdModal()">+ Add Product</button>
+        </div>
+        <div class="adm-grid" id="adm-grid"></div>
+      </div>
+
+      <!-- ── PAGE EDITOR ── -->
+      <div class="panel" id="panel-pageeditor">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:20px">Edit what customers see on the homepage. Hit <strong style="color:var(--white)">Publish</strong> to update the live site instantly.</p>
+
+        <div class="pe-card">
+          <div class="pe-card-title">✦ Hero Section</div>
+          <div class="field"><label>Eyebrow text</label><input type="text" id="pe-eyebrow" placeholder="Now on KNUST campus"/></div>
+          <div class="two-field">
+            <div class="field"><label>Headline — Line 1</label><input type="text" id="pe-line1" placeholder="Style"/></div>
+            <div class="field"><label>Headline — Line 2 (outline)</label><input type="text" id="pe-line2" placeholder="that moves"/></div>
+          </div>
+          <div class="field"><label>Headline — Line 3 (gradient)</label><input type="text" id="pe-line3" placeholder="with you."/></div>
+          <div class="field"><label>Description / subtext</label><textarea id="pe-desc" rows="2" placeholder="Bags, accessories & more…"></textarea></div>
+        </div>
+
+        <div class="pe-card">
+          <div class="pe-card-title">📊 Stats Bar</div>
+          <div class="two-field">
+            <div class="field"><label>Rating number</label><input type="text" id="pe-rating" placeholder="4.9"/></div>
+            <div class="field"><label>Rating label</label><input type="text" id="pe-rating-lbl" placeholder="Customer rating"/></div>
+          </div>
+        </div>
+
+        <div class="pe-card">
+          <div class="pe-card-title">🎯 Featured Strip — 3 Highlights</div>
+          <div class="feat-rows">
+            <div class="feat-row"><span class="feat-row-label">Item 1</span><input type="text" id="fe1-name" placeholder="Canvas Tote"/><input type="text" id="fe1-emoji" placeholder="👜" class="small"/><input type="text" id="fe1-price" placeholder="85" class="small"/></div>
+            <div class="feat-row"><span class="feat-row-label">Item 2</span><input type="text" id="fe2-name" placeholder="Backpack"/><input type="text" id="fe2-emoji" placeholder="🎒" class="small"/><input type="text" id="fe2-price" placeholder="150" class="small"/></div>
+            <div class="feat-row"><span class="feat-row-label">Item 3</span><input type="text" id="fe3-name" placeholder="Sling Bag"/><input type="text" id="fe3-emoji" placeholder="👝" class="small"/><input type="text" id="fe3-price" placeholder="70" class="small"/></div>
+          </div>
+        </div>
+
+        <div class="pe-card">
+          <div class="pe-card-title">📖 About Page</div>
+          <div class="field"><label>Headline</label><input type="text" id="pe-about-h" placeholder="Made for campus, by campus."/></div>
+          <div class="field"><label>Body text</label><textarea id="pe-about-p" rows="3" placeholder="Tell your story…"></textarea></div>
+        </div>
+
+        <button class="btn-mag" onclick="savePageContent()" style="padding:14px 36px;width:auto">💾 Publish changes to homepage</button>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div class="panel" id="panel-settings">
+        <div class="settings-grid">
+          <div class="settings-card">
+            <div class="settings-card-title"><span class="si">📲</span> Contact Details</div>
+            <div class="field"><label>WhatsApp Number (no + sign)</label><input type="tel" id="s-wa" placeholder="233XXXXXXXXX"/></div>
+            <div class="field"><label>Phone Display Text</label><input type="text" id="s-phone" placeholder="+233 XX XXX XXXX"/></div>
+            <div class="field"><label>Email</label><input type="email" id="s-email" placeholder="efnstore@email.com"/></div>
+            <div class="field"><label>Location</label><input type="text" id="s-loc" placeholder="KNUST campus, Kumasi"/></div>
+            <div class="field"><label>Business Hours</label><input type="text" id="s-hrs" placeholder="Mon – Sat, 8am – 8pm"/></div>
+            <button class="btn-mag" onclick="saveSettings()" style="width:auto;padding:12px 28px;font-size:13px;margin-top:4px">Save contact info</button>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-title"><span class="si">🔐</span> Account</div>
+            <div class="field"><label>Signed in as</label><input type="text" id="s-acc-email" readonly style="opacity:.5;cursor:not-allowed"/></div>
+            <div class="info-block">To change your password, go to <strong style="color:var(--text)">Firebase Console → Authentication → Users</strong> and reset from there.</div>
+            <div class="settings-card-title" style="margin-top:24px"><span class="si">🚀</span> Deploy</div>
+            <div class="info-block">
+              Push both <code>index.html</code> and <code>admin.html</code> to a GitHub repo.<br/><br/>
+              Enable <strong style="color:var(--text)">Pages</strong> under Settings → Pages → Branch: main.<br/><br/>
+              Your store: <code>yourusername.github.io/efn-store</code><br/>
+              Your admin: <code>yourusername.github.io/efn-store/admin.html</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /admin-main -->
+</div><!-- /admin-layout -->
+</div><!-- /admin-screen -->
+
+<!-- PRODUCT MODAL -->
+<div class="modal-bg hidden" id="prod-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title">Add Product</div>
+    <input type="hidden" id="edit-id"/>
+    <div class="field">
+      <label>Product Image</label>
+      <div class="upload-zone">
+        <input type="file" accept="image/*" onchange="handleImgUpload(event)"/>
+        <div class="upload-hint" id="upload-hint">📷 Click to upload image</div>
+        <img id="img-preview" class="img-prev" alt=""/>
+      </div>
+      <input type="hidden" id="prod-img-url"/>
+    </div>
+    <div class="field"><label>Product Name</label><input type="text" id="prod-name" placeholder="e.g. Canvas Tote Bag"/></div>
+    <div class="two-col">
+      <div class="field"><label>Category</label><input type="text" id="prod-cat" placeholder="Bags"/></div>
+      <div class="field"><label>Price (GH₵)</label><input type="number" id="prod-price" placeholder="85" min="0"/></div>
+    </div>
+    <div class="two-col">
+      <div class="field"><label>Badge</label>
+        <select id="prod-badge">
+          <option value="">None</option>
+          <option value="new">New</option>
+          <option value="hot">Hot</option>
+          <option value="sale">Sale</option>
+        </select>
+      </div>
+      <div class="field"><label>Emoji (fallback)</label><input type="text" id="prod-emoji" placeholder="👜" maxlength="2"/></div>
+    </div>
+    <div class="field"><label>Description (optional)</label><textarea id="prod-desc" placeholder="Short description…"></textarea></div>
+    <div class="modal-acts">
+      <button class="btn-ghost" onclick="closeProdModal()">Cancel</button>
+      <button class="btn-mag" onclick="saveProduct()" id="save-btn">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+<button class="mob-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+
+<!-- ════════════════════════
+     FIREBASE + LOGIC
+════════════════════════ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, setDoc, getDoc, getDocs,
+  deleteDoc, query, orderBy, serverTimestamp, updateDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getStorage, ref as sRef, uploadBytes, getDownloadURL }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB1y1vLNKvHpKeHNSlk3-B3-UkhNcHjoxk",
+  authDomain: "ella-s-collections.firebaseapp.com",
+  projectId: "ella-s-collections",
+  storageBucket: "ella-s-collections.firebasestorage.app",
+  messagingSenderId: "599668826794",
+  appId: "1:599668826794:web:9389e591e5c146c89fe6d3",
+  measurementId: "G-XSVD2BJCD7"
+};
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+const stor = getStorage(app);
+
+const BGS = ["linear-gradient(145deg,#2a0a1a,#5c1035)","linear-gradient(145deg,#1a2a0a,#354d12)","linear-gradient(145deg,#0a1a2a,#0e3460)","linear-gradient(145deg,#1a0a2a,#3c1060)","linear-gradient(145deg,#2a1a0a,#5c3510)","linear-gradient(145deg,#0a2a1a,#0e6040)"];
+
+let products=[], allOrders=[], settings={}, pageContent={}, uploadFile=null, editingId=null;
+
+/* ─ AUTH STATE ─ */
+onAuthStateChanged(auth, user => {
+  if (user) {
+    document.getElementById("auth-screen").style.display = "none";
+    document.getElementById("admin-screen").style.display = "block";
+    const email = user.email;
+    const initial = email[0].toUpperCase();
+    document.getElementById("user-email-display").textContent = email;
+    document.getElementById("user-avatar").textContent = initial;
+    const sacc = document.getElementById("s-acc-email"); if(sacc) sacc.value = email;
+    loadAll();
+  } else {
+    document.getElementById("auth-screen").style.display = "flex";
+    document.getElementById("admin-screen").style.display = "none";
+  }
+});
+
+/* ─ AUTH ─ */
+window.doLogin = async function() {
+  const email = gv("auth-email"), pw = gv("auth-pw");
+  const errEl = document.getElementById("auth-err");
+  const btn   = document.getElementById("login-btn");
+  errEl.style.display = "none";
+  if (!email || !pw) { errEl.textContent="Please enter email and password."; errEl.style.display="block"; return; }
+  btn.textContent = "Signing in…"; btn.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, pw);
+    showToast("Welcome back! 👋", true);
+  } catch(e) {
+    errEl.textContent = e.code?.includes("password")||e.code?.includes("user")||e.code?.includes("invalid")
+      ? "Wrong email or password." : e.message;
+    errEl.style.display = "block";
+  } finally { btn.textContent="Sign in →"; btn.disabled=false; }
+};
+
+window.doLogout = async function() {
+  await signOut(auth);
+  showToast("Signed out.");
+};
+
+/* ─ LOAD ALL ─ */
+async function loadAll() {
+  await Promise.all([loadProducts(), loadSettings(), loadPageContent()]);
+  await loadOrders();
+}
+
+/* ─ PRODUCTS ─ */
+async function loadProducts() {
+  try {
+    const snap = await getDocs(collection(db,"products"));
+    products = snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderAdmGrid(); updateKPIs();
+  } catch(e) { showToast("Error loading products"); }
+}
+
+function renderAdmGrid(filter='') {
+  const list = filter ? products.filter(p=>p.name.toLowerCase().includes(filter.toLowerCase())) : products;
+  const grid = document.getElementById("adm-grid");
+  if (!list.length) { grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--muted);font-size:14px">No products yet. Add your first one!</div>`; return; }
+  grid.innerHTML = list.map((p,i)=>`
+    <div class="apc">
+      <div class="apc-thumb" style="background:${BGS[i%BGS.length]}">
+        ${p.badge?`<div class="badge-chip badge-${p.badge}">${p.badge}</div>`:''}
+        ${p.imageUrl?`<img src="${p.imageUrl}" alt="${p.name}"/>`:`<span style="font-size:44px">${p.emoji||'🛍'}</span>`}
+      </div>
+      <div class="apc-body">
+        <div class="apc-cat">${p.category||''}</div>
+        <div class="apc-name">${p.name}</div>
+        <div class="apc-price">GH₵ ${p.price}</div>
+        <div class="apc-acts">
+          <button class="edit-btn" onclick="editProduct('${p.id}')">✏ Edit</button>
+          <button class="del-btn" onclick="deleteProduct('${p.id}','${p.name}')">🗑 Delete</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+window.filterProds = v => renderAdmGrid(v);
+
+/* ─ PRODUCT MODAL ─ */
+window.openProdModal = function() {
+  editingId=null; uploadFile=null;
+  document.getElementById("modal-title").textContent="Add Product";
+  document.getElementById("save-btn").textContent="Save Product";
+  ["edit-id","prod-name","prod-cat","prod-price","prod-emoji","prod-desc","prod-img-url"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  document.getElementById("prod-badge").value="";
+  document.getElementById("img-preview").style.display="none";
+  document.getElementById("upload-hint").style.display="block";
+  document.getElementById("prod-modal").classList.remove("hidden");
+};
+window.editProduct = function(id) {
+  const p = products.find(x=>x.id===id); if(!p) return;
+  editingId=id; uploadFile=null;
+  document.getElementById("modal-title").textContent="Edit Product";
+  document.getElementById("save-btn").textContent="Update Product";
+  sv("edit-id",id); sv("prod-name",p.name||""); sv("prod-cat",p.category||"");
+  sv("prod-price",p.price||""); sv("prod-emoji",p.emoji||""); sv("prod-desc",p.description||""); sv("prod-img-url",p.imageUrl||"");
+  document.getElementById("prod-badge").value=p.badge||"";
+  const prev=document.getElementById("img-preview");
+  if(p.imageUrl){prev.src=p.imageUrl;prev.style.display="block";document.getElementById("upload-hint").style.display="none";}
+  else{prev.style.display="none";document.getElementById("upload-hint").style.display="block";}
+  document.getElementById("prod-modal").classList.remove("hidden");
+};
+window.closeProdModal = function() { document.getElementById("prod-modal").classList.add("hidden"); editingId=null; uploadFile=null; };
+window.handleImgUpload = function(e) {
+  const file=e.target.files[0]; if(!file) return; uploadFile=file;
+  const r=new FileReader(); r.onload=ev=>{
+    const prev=document.getElementById("img-preview");
+    prev.src=ev.target.result; prev.style.display="block";
+    document.getElementById("upload-hint").style.display="none";
+  }; r.readAsDataURL(file);
+};
+window.saveProduct = async function() {
+  const name=gv("prod-name"), cat=gv("prod-cat"), price=parseFloat(gv("prod-price"));
+  if(!name||!cat||isNaN(price)){showToast("Fill in name, category and price.");return;}
+  const btn=document.getElementById("save-btn"); btn.textContent="Saving…"; btn.disabled=true;
+  try {
+    let imageUrl=gv("prod-img-url");
+    if(uploadFile){
+      const r=sRef(stor,`products/${Date.now()}_${uploadFile.name}`);
+      await uploadBytes(r,uploadFile); imageUrl=await getDownloadURL(r);
+    }
+    const data={name,category:cat,price,emoji:gv("prod-emoji")||"🛍",badge:gv("prod-badge")||null,description:gv("prod-desc"),imageUrl,updatedAt:serverTimestamp()};
+    if(editingId){await updateDoc(doc(db,"products",editingId),data);showToast("Product updated!",true);}
+    else{data.createdAt=serverTimestamp();await addDoc(collection(db,"products"),data);showToast("Product added!",true);}
+    closeProdModal(); await loadProducts();
+  }catch(e){showToast("Error: "+e.message);}
+  finally{btn.textContent=editingId?"Update Product":"Save Product";btn.disabled=false;}
+};
+window.deleteProduct = async function(id,name) {
+  if(!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  try{await deleteDoc(doc(db,"products",id));showToast(`${name} deleted.`);await loadProducts();}
+  catch(e){showToast("Error: "+e.message);}
+};
+
+/* ─ ORDERS ─ */
+window.loadOrders = async function() {
+  try {
+    const snap = await getDocs(query(collection(db,"orders"),orderBy("createdAt","desc")));
+    allOrders = snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderAllOrders(); renderRecentOrders(); updateKPIs(); updateAnalytics();
+    const newCount = allOrders.filter(o=>o.status==="new").length;
+    const badge = document.getElementById("new-orders-badge");
+    if(newCount>0){badge.textContent=newCount;badge.style.display="inline-block";}
+    else{badge.style.display="none";}
+  }catch(e){console.error(e);}
+};
+
+function fmtDate(ts){
+  if(!ts?.toDate) return '—';
+  return ts.toDate().toLocaleDateString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function orderRowHTML(o, withBtn=true){
+  const str=(o.items||[]).map(i=>`${i.name} ×${i.qty}`).join(', ');
+  return `<div class="order-row">
+    <div class="o-id">#${o.id.slice(-4).toUpperCase()}</div>
+    <div class="o-items" title="${str}">${str}</div>
+    <div class="o-total">GH₵ ${o.total||0}</div>
+    <div class="o-time">${fmtDate(o.createdAt)}</div>
+    <div class="status-chip ${o.status==='done'?'chip-done':'chip-new'}">${o.status==='done'?'Done':'New'}</div>
+    ${withBtn?`<button class="done-btn" onclick="markDone('${o.id}')">✓ Done</button>`:''}
+  </div>`;
+}
+function renderAllOrders(){
+  const el=document.getElementById("all-orders");
+  el.innerHTML=allOrders.length?allOrders.map(o=>orderRowHTML(o)).join(''):`<div class="empty-msg">No orders yet</div>`;
+}
+function renderRecentOrders(){
+  const el=document.getElementById("recent-orders");
+  const list=allOrders.slice(0,6);
+  el.innerHTML=list.length?list.map(o=>orderRowHTML(o,false)).join(''):`<div class="empty-msg">No orders yet</div>`;
+}
+window.markDone = async function(id){
+  await updateDoc(doc(db,"orders",id),{status:"done"});
+  showToast("Marked as done!",true); loadOrders();
+};
+
+/* ─ KPIs + ANALYTICS ─ */
+function updateKPIs(){
+  const cats=new Set(products.map(p=>p.category).filter(Boolean));
+  document.getElementById("kpi-prods").textContent=products.length;
+  document.getElementById("kpi-orders").textContent=allOrders.length;
+  document.getElementById("kpi-cats").textContent=cats.size;
+  const rev=allOrders.reduce((s,o)=>s+(o.total||0),0);
+  document.getElementById("kpi-rev").textContent=`GH₵ ${rev}`;
+}
+function updateAnalytics(){
+  const total=allOrders.length;
+  const rev=allOrders.reduce((s,o)=>s+(o.total||0),0);
+  const avg=total?Math.round(rev/total):0;
+  document.getElementById("an-prods").textContent=products.length;
+  document.getElementById("an-orders").textContent=total;
+  document.getElementById("an-rev").textContent=`GH₵ ${rev}`;
+  document.getElementById("an-avg").textContent=`GH₵ ${avg}`;
+
+  // week chart
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],counts=new Array(7).fill(0),now=new Date();
+  allOrders.forEach(o=>{if(!o.createdAt?.toDate)return;const d=o.createdAt.toDate();if(Math.floor((now-d)/86400000)<7)counts[d.getDay()]++;});
+  const max=Math.max(...counts,1);
+  document.getElementById("week-bars").innerHTML=days.map((d,i)=>
+    `<div class="bar-item"><div class="bar" style="height:${(counts[i]/max)*110}px;${!counts[i]?'opacity:.2':''}"></div><div class="bar-lbl">${d}</div></div>`
+  ).join('');
+  document.getElementById("week-label").textContent=`${counts.reduce((a,b)=>a+b,0)} total`;
+
+  // top products
+  const sold={};
+  allOrders.forEach(o=>(o.items||[]).forEach(i=>{sold[i.name]=(sold[i.name]||0)+i.qty;}));
+  const top=Object.entries(sold).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const topMax=top[0]?.[1]||1;
+  document.getElementById("top-list").innerHTML=top.length
+    ?top.map(([name,qty],i)=>{const p=products.find(x=>x.name===name);return `<div class="top-item"><div class="top-rank">${i+1}</div><div class="top-emo">${p?.emoji||'🛍'}</div><div class="top-info"><div class="top-name">${name}</div><div class="top-sold">${qty} sold</div></div><div class="top-bar-bg"><div class="top-bar-fill" style="width:${(qty/topMax)*100}%"></div></div></div>`;}).join('')
+    :`<div class="empty-msg">No sales data yet</div>`;
+
+  // cat sales
+  const cs={};allOrders.forEach(o=>(o.items||[]).forEach(i=>{const p=products.find(x=>x.name===i.name);const c=p?.category||'Other';cs[c]=(cs[c]||0)+i.qty;}));
+  const csMax=Math.max(...Object.values(cs),1);
+  document.getElementById("an-sales").innerHTML=Object.entries(cs).map(([c,v])=>
+    `<div class="cat-row"><div class="cat-name">${c}</div><div class="cat-bar-bg"><div class="cat-fill" style="width:${(v/csMax)*100}%"></div></div><div class="cat-count">${v}</div></div>`
+  ).join('')||`<div class="empty-msg">No data yet</div>`;
+
+  // cat products
+  const cp={};products.forEach(p=>{const c=p.category||'Other';cp[c]=(cp[c]||0)+1;});
+  const cpMax=Math.max(...Object.values(cp),1);
+  document.getElementById("an-prods-cat").innerHTML=Object.entries(cp).map(([c,v])=>
+    `<div class="cat-row"><div class="cat-name">${c}</div><div class="cat-bar-bg"><div class="cat-fill y" style="width:${(v/cpMax)*100}%"></div></div><div class="cat-count">${v}</div></div>`
+  ).join('')||`<div class="empty-msg">No products yet</div>`;
+}
+
+/* ─ SETTINGS ─ */
+async function loadSettings(){
+  try{const s=await getDoc(doc(db,"settings","store"));if(s.exists()){settings=s.data();applySettings();}}catch(e){}
+}
+function applySettings(){
+  sv("s-wa",settings.whatsapp||""); sv("s-phone",settings.phoneDisplay||"");
+  sv("s-email",settings.email||""); sv("s-loc",settings.location||""); sv("s-hrs",settings.hours||"");
+}
+window.saveSettings = async function(){
+  const data={whatsapp:gv("s-wa"),phoneDisplay:gv("s-phone"),email:gv("s-email"),location:gv("s-loc"),hours:gv("s-hrs")};
+  try{await setDoc(doc(db,"settings","store"),data,{merge:true});settings={...settings,...data};showToast("Settings saved!",true);}
+  catch(e){showToast("Error: "+e.message);}
+};
+
+/* ─ PAGE EDITOR ─ */
+async function loadPageContent(){
+  try{const s=await getDoc(doc(db,"settings","pagecontent"));if(s.exists()){pageContent=s.data();fillPageEditor();}}catch(e){}
+}
+function fillPageEditor(){
+  const p=pageContent;
+  sv("pe-eyebrow",p.eyebrow||""); sv("pe-line1",p.line1||""); sv("pe-line2",p.line2||""); sv("pe-line3",p.line3||""); sv("pe-desc",p.desc||"");
+  sv("pe-rating",p.rating||""); sv("pe-rating-lbl",p.ratingLabel||"");
+  sv("pe-about-h",p.aboutHeadline||""); sv("pe-about-p",p.aboutBody||"");
+  if(p.featured){[1,2,3].forEach(i=>{const f=p.featured[i-1]||{};sv(`fe${i}-name`,f.name||"");sv(`fe${i}-emoji`,f.emoji||"");sv(`fe${i}-price`,f.price||"");});}
+}
+window.savePageContent = async function(){
+  const data={
+    eyebrow:gv("pe-eyebrow"),line1:gv("pe-line1"),line2:gv("pe-line2"),line3:gv("pe-line3"),desc:gv("pe-desc"),
+    rating:gv("pe-rating"),ratingLabel:gv("pe-rating-lbl"),
+    aboutHeadline:gv("pe-about-h"),aboutBody:gv("pe-about-p"),
+    featured:[1,2,3].map(i=>({name:gv(`fe${i}-name`),emoji:gv(`fe${i}-emoji`),price:gv(`fe${i}-price`)}))
+  };
+  try{await setDoc(doc(db,"settings","pagecontent"),data,{merge:true});pageContent={...pageContent,...data};showToast("Homepage published! ✨",true);}
+  catch(e){showToast("Error: "+e.message);}
+};
+
+/* ─ PANEL NAV ─ */
+window.showPanel = function(name){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.getElementById("panel-"+name).classList.add("active");
+  document.querySelectorAll(".snav").forEach(a=>a.classList.remove("active"));
+  const labels=["dashboard","orders","analytics","products","pageeditor","settings"];
+  const navItems=document.querySelectorAll(".snav");
+  navItems.forEach((a,i)=>a.classList.toggle("active",labels[i]===name));
+  const titles={dashboard:"Dashboard",orders:"Orders",analytics:"Analytics",products:"Products",pageeditor:"Edit Homepage",settings:"Settings"};
+  document.getElementById("topbar-title").textContent=titles[name]||name;
+  document.getElementById("sidebar").classList.remove("open");
+  if(name==="orders") loadOrders();
+  if(name==="pageeditor") fillPageEditor();
+  if(name==="settings") applySettings();
+};
+
+/* ─ HELPERS ─ */
+let tt;
+function showToast(msg,ok=false){
+  const t=document.getElementById("toast");t.classList.toggle("ok",ok);
+  document.getElementById("toast-msg").textContent=msg;t.classList.add("show");
+  clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2800);
+}
+const gv=id=>(document.getElementById(id)?.value||"").trim();
+const sv=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val;};
+</script>
+</body>
+</html>
